@@ -10,4 +10,5 @@
 <use name="L1Trigger/Phase2L1GT"/>
 <use name="DataFormats/L1TMuonPhase2"/>
 <use name="hls"/>
+<use name="conifer"/>
 <flags EDM_PLUGIN="1"/>
