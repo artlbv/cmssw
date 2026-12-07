@@ -9,11 +9,11 @@ fold models, mean margin) + HLTFloatThresholdFilter;  PF + AK4 PUPPI jets;  the 
 pT >= 30, |eta| <= 2.5: clone of hltPFJetForBtagSelector);  ParT;  the menu HT (hltPFPuppiHT);  [leptons];  the HLT TOPO
 (TopoJetsXGBProducer: mean margin of the fold models) + HLTFloatThresholdFilter.
   HH -> 4b   L1 menu (hltL1GTAcceptFilter) AND L1 TOPO (30 kHz); HLT TOPO at +100 Hz on the menu, or at the 262 Hz freed
-             by replacing the menu's 6 DeepCSV / DeepFlavour b-tag paths; each also with the PF-unique prefilter: the
+             by replacing the menu's 6 DeepCSV / DeepFlavour b-tag paths (255.7 Hz of stitched minimum bias + QCD); each also with the PF-unique prefilter: the
              L1 TOPO at 10 kHz unless a PF-building seed fired (pDoublePuppiJet112_112, pPuppiHT450,
              pPuppiHT400 and pQuadJet70_55_40_40, pDoublePuppiTau52_52)
-  bbtautau   L1 TOPO of the channel (lowest-rate seed: +2 / +0.75 / +2 kHz pure for tau_h tau_h / tau_h tau_mu /
-             tau_h tau_e); HLT TOPO at +100 Hz; tau_mu: the menu's L3 muons with the HLT_IsoMu24 isolations;
+  bbtautau   L1 TOPO of the channel (+2 kHz pure for each channel; tau_h tau_mu was +0.75 kHz until
+             2026-12-07); HLT TOPO at +100 Hz; tau_mu: the menu's L3 muons with the HLT_IsoMu24 isolations;
              tau_e: the L1-seeded e/gamma candidates passing the Ele30 WPTight L1Seeded ID (E_T >= 10, isolation opened),
              with the chain's isolations and GSF track variables (the e/gamma filters are cms.ignore'd: no electron is
              required)
@@ -35,22 +35,24 @@ L1_MODELS.update({m: [_DATA + f"l1topo_{m}_fold{k}.json" for k in (0, 1)]
                   for m in ("4b_trim_n300d5", "multi_trim_n300d5", "B_trim_n300d5")})
 # thresholds (mean margin, avg_cal; projects/hlt-topo-paths/thresholds_combined.csv): L1 at 10 kHz total added pure rate
 # (TwoModel: the study's optimal split between the two models), tight = 10 kHz of L1 menu AND score; HLT +100 Hz on the
-# seed L1 menu AND routed L1 accept AND jet requirement
+# seed L1 menu AND routed L1 accept AND jet requirement, budget on stitched minimum bias + QCD (tt not budgeted)
 THR_COMB = {
     "L1TwoModel": {"l1": {"hh4b": 3.9352, "bbtt": 2.6883}, "l1_tight": 5.6134,
-                   "hlt": {"hh4b": 4.2738, "hh4b_pfu": 4.1233, "had": 1.9883, "ele": 3.2752, "mu": 2.3226}},
+                   "hlt": {"hh4b": 4.2533, "hh4b_pfu": 4.0607, "had": 1.8933, "ele": 3.2307, "mu": 2.3167}},
     "L1AllHH": {"l1": {"hh4b": 2.8380, "bbtt": 2.8380}, "l1_tight": 5.2635,
-                "hlt": {"hh4b": 4.6878, "hh4b_pfu": 4.4772, "had": 2.0123, "ele": 3.3177, "mu": 2.3993}},
+                "hlt": {"hh4b": 4.6487, "hh4b_pfu": 4.3912, "had": 1.9535, "ele": 3.2629, "mu": 2.3726}},
 }
 
 # thresholds on the mean margin (projects/hlt-topo-paths/thresholds_v2.csv, l1 = deployed, hlt = new, score = avg_cal)
 THR = {
     "l1_hh4b_30khz": 3.5154, "l1_hh4b_10khz": 5.5474,
-    "hlt_hh4b_add100": 4.5002, "hlt_hh4b_replace": 3.6808,
-    "hlt_hh4b_add100_pfu": 4.2544, "hlt_hh4b_replace_pfu": 3.5150,
-    # bbtautau: agent L's GT-precision L1 models at the thresholds of +2 / +0.75 / +2 kHz pure (tau_h tau_h / tau_mu /
-    # tau_e); seed = L1 menu AND L1 TOPO (emulated at HLT), HLT threshold for +100 Hz on that seed (seed 'menu')
-    "l1_had": 0.9683, "hlt_had": 1.1517, "l1_mu": 2.0364, "hlt_mu": 1.7606, "l1_ele": 0.8291, "hlt_ele": 2.8092,
+    # HLT: +100 Hz (or the rate freed by the b-tag paths, 255.7 Hz) of stitched minimum bias + QCD outside the HLT menu;
+    # tt is not budgeted (user decision 2026-12-07)
+    "hlt_hh4b_add100": 4.4267, "hlt_hh4b_replace": 3.6471,
+    "hlt_hh4b_add100_pfu": 4.2470, "hlt_hh4b_replace_pfu": 3.4932,
+    # bbtautau: agent L's GT-precision L1 models at +2 kHz pure each (tau_h tau_mu moved from +0.75 kHz: user decision
+    # 2026-12-07); seed = L1 menu AND L1 TOPO (emulated at HLT), HLT threshold for +100 Hz on that seed (seed 'menu')
+    "l1_had": 0.9683, "hlt_had": 1.1170, "l1_mu": 0.3997, "hlt_mu": 1.9737, "l1_ele": 0.8291, "hlt_ele": 2.7642,
 }
 
 PF_SEEDS = ["pDoublePuppiJet112_112", "pPuppiHT450", "pPuppiHT400_pQuadJet70_55_40_40", "pDoublePuppiTau52_52"]
