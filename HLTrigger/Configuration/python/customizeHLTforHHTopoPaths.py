@@ -37,9 +37,10 @@ L1_MODELS.update({m: [_DATA + f"l1topo_{m}_fold{k}.json" for k in (0, 1)]
 # (TwoModel: the study's optimal split between the two models), tight = 10 kHz of L1 menu AND score; HLT +100 Hz on the
 # seed L1 menu AND routed L1 accept AND jet requirement, budget on stitched minimum bias + QCD (tt not budgeted)
 THR_COMB = {
-    "L1TwoModel": {"l1": {"hh4b": 3.9352, "bbtt": 2.6883}, "l1_tight": 5.6134,
+    # L1: agent L's deployed GT thresholds (2^-12 grid; equal to the avg_cal values rounded to the grid)
+    "L1TwoModel": {"l1": {"hh4b": 3.935303, "bbtt": 2.688232}, "l1_tight": 5.6134,
                    "hlt": {"hh4b": 4.2533, "hh4b_pfu": 4.0607, "had": 1.8933, "ele": 3.2307, "mu": 2.3167}},
-    "L1AllHH": {"l1": {"hh4b": 2.8380, "bbtt": 2.8380}, "l1_tight": 5.2635,
+    "L1AllHH": {"l1": {"hh4b": 2.837891, "bbtt": 2.837891}, "l1_tight": 5.2635,
                 "hlt": {"hh4b": 4.6487, "hh4b_pfu": 4.3912, "had": 1.9535, "ele": 3.2629, "mu": 2.3726}},
 }
 
@@ -52,7 +53,8 @@ THR = {
     "hlt_hh4b_add100_pfu": 4.2470, "hlt_hh4b_replace_pfu": 3.4932,
     # bbtautau: agent L's GT-precision L1 models at +2 kHz pure each (tau_h tau_mu moved from +0.75 kHz: user decision
     # 2026-12-07); seed = L1 menu AND L1 TOPO (emulated at HLT), HLT threshold for +100 Hz on that seed (seed 'menu')
-    "l1_had": 0.9683, "hlt_had": 1.1170, "l1_mu": 0.3997, "hlt_mu": 1.9737, "l1_ele": 0.8291, "hlt_ele": 2.7642,
+    # L1: agent L's deployed GT thresholds (2^-12 grid), user decision 2026-12-07; HLT re-derived on these seeds
+    "l1_had": 0.969482, "hlt_had": 1.1170, "l1_mu": 0.4013672, "hlt_mu": 1.9737, "l1_ele": 0.829590, "hlt_ele": 2.7642,
 }
 
 PF_SEEDS = ["pDoublePuppiJet112_112", "pPuppiHT450", "pPuppiHT400_pQuadJet70_55_40_40", "pDoublePuppiTau52_52"]
