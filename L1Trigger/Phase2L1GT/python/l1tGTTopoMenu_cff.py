@@ -44,6 +44,12 @@ TOPOS = {
     "TopoHHbbttHad": (f"{MODEL_DIR}/l1topo_had_gt_avg_conifer.json", [ngJets, nnTaus], None),
     "TopoHHbbttMu": (f"{MODEL_DIR}/l1topo_mu_gt_avg_conifer.json", [ngJets, nnTaus, tkMuons], None),
     "TopoHHbbttEle": (f"{MODEL_DIR}/l1topo_ele_gt_avg_conifer.json", [ngJets, nnTaus, tkElectrons], None),
+    # projects/topo-hh-combined (300 trees x depth 5 per fold, trim inputs: |eta|, no absolute phi), at the study's 10 kHz
+    # total added pure rate with avg_cal thresholds (projects/l1-topo-p2gt/combined.py). Two alternatives (user's choice):
+    # (a) two models (A2): TopoHH4bTrim OR TopoHHbbttMulti; (b) one binary all-HH model: TopoHHAll.
+    "TopoHH4bTrim": (f"{MODEL_DIR}/l1topo_combined_4b_trim_n300d5_avg_conifer.json", [ngJets], None),
+    "TopoHHbbttMulti": (f"{MODEL_DIR}/l1topo_combined_multi_trim_n300d5_avg_conifer.json", [ngJets, nnTaus, tkMuons, tkElectrons], None),
+    "TopoHHAll": (f"{MODEL_DIR}/l1topo_combined_B_trim_n300d5_avg_conifer.json", [ngJets, nnTaus, tkMuons, tkElectrons], None),
 }
 
 

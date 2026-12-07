@@ -12,7 +12,7 @@
 //   <coll>_n                       number of objects of <coll> after the object cuts
 //   ht | mht | met                 event sums
 // <coll> = [a-z][a-z0-9]* (grammar shared with the HLT TOPO parser, RecoML/Topology); <coll> is a collection alias of the configuration; its type fixes the allowed fields (hw units):
-//   every type: pt eta phi, abseta = |eta| (hw units)
+//   every type: abs<field> (e.g. abseta) = |<field>| in hw units, for any field of the collection (shared grammar rule)
 //   jet       pt eta phi | b c uds g taup taun mu e (tag scores, 1/128; class names configurable)
 //             tau = taup + taun | ratio = floor(4096 b / (b + c + uds + g)), 0 if the denominator is 0
 //   tau       pt eta phi | chargedIso = hwQualityScore (GT tau quality = ap_uint<10>(1024 * NN score))
@@ -46,7 +46,7 @@ namespace l1t {
   public:
     enum class Type { Jet, Tau, Muon, Electron };
     enum class Kind { Obj, Top, Sum, Count, Global };
-    enum class Field { Pt, Eta, AbsEta, Phi, Tag, TauScore, Ratio, ChargedIso, HwQual, Iso, RelIso, EleId, Dz };
+    enum class Field { Pt, Eta, Phi, Tag, TauScore, Ratio, ChargedIso, HwQual, Iso, RelIso, EleId, Dz };
     enum class Global { HT, MHT, MET };
 
     struct Collection {
@@ -64,6 +64,7 @@ namespace l1t {
       int idx = 0;    // Obj: object index; Top: k
       int n = 0;      // Top / Sum: leading N objects
       int ntop = 0;   // Sum: K
+      bool absValue = false;  // abs<field>: |value| (topo::absBaseField)
       Global global = Global::HT;
     };
 
@@ -83,7 +84,7 @@ namespace l1t {
     static topo::FeatureSchema schema(const std::vector<Collection>& colls) {
       topo::FeatureSchema sc;
       for (const auto& c : colls) {
-        std::set<std::string> f = {"pt", "eta", "abseta", "phi"};
+        std::set<std::string> f = {"pt", "eta", "phi"};  // abs<field> (e.g. abseta) is accepted by the shared parser
         switch (c.type) {
           case Type::Jet:
             f.insert(c.tagClasses.begin(), c.tagClasses.end());
@@ -193,6 +194,11 @@ namespace l1t {
       throw std::invalid_argument("L1GTTopoFeatures: unknown feature name '" + name + "': " + why);
     }
 
+    static bool isField(const Collection& c, const std::string& field) {
+      const auto sc = schema({c});
+      return sc.hasField(c.alias, field);
+    }
+
     int collIndex(const std::string& alias) const {
       for (unsigned int c = 0; c < colls_.size(); c++) {
         if (colls_[c].alias == alias)
@@ -201,15 +207,20 @@ namespace l1t {
       fail(alias, "no collection with this alias");
     }
 
-    void setField(Feature& f, const std::string& alias, const std::string& field) const {
+    void setField(Feature& f, const std::string& alias, const std::string& fieldName) const {
       f.coll = collIndex(alias);
+      // abs<field>: the value of <field> in absolute value (|hw|, same LSB), whenever <field> is a field of the collection
+      const std::string base = topo::absBaseField(fieldName);
+      std::string field = fieldName;
+      if (!base.empty() && !isField(colls_[f.coll], fieldName)) {
+        f.absValue = true;
+        field = base;
+      }
       const auto& col = colls_[f.coll];
       if (field == "pt")
         f.field = Field::Pt;
       else if (field == "eta")
         f.field = Field::Eta;
-      else if (field == "abseta")
-        f.field = Field::AbsEta;
       else if (field == "phi")
         f.field = Field::Phi;
       else if (col.type == Type::Jet && field == "tau")
@@ -255,13 +266,16 @@ namespace l1t {
     }
 
     int64_t value(const Feature& f, const L1GTTopoObject& o, int pvZ0) const {
+      const int64_t v = rawValue(f, o, pvZ0);
+      return f.absValue ? std::llabs(v) : v;
+    }
+
+    int64_t rawValue(const Feature& f, const L1GTTopoObject& o, int pvZ0) const {
       switch (f.field) {
         case Field::Pt:
           return o.pt;
         case Field::Eta:
           return o.eta;
-        case Field::AbsEta:
-          return std::abs(o.eta);
         case Field::Phi:
           return o.phi;
         case Field::Tag:
