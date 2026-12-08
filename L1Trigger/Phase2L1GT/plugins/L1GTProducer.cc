@@ -29,6 +29,9 @@
 #include "DataFormats/L1TParticleFlow/interface/gt_datatypes.h"
 
 #include "DataFormats/L1Trigger/interface/EtSum.h"
+#include "DataFormats/Common/interface/ValueMap.h"
+#include "DataFormats/Common/interface/OrphanHandle.h"
+#include "FWCore/Utilities/interface/Exception.h"
 
 #include "L1Trigger/L1TTrackMatch/interface/L1TkHTMissEmulatorProducer.h"
 
@@ -65,6 +68,7 @@ namespace l1t {
     void produceCL2Taus(edm::Event &event) const;
     void produceCL2EtSum(edm::Event &event) const;
     void produceCl2HtSum(edm::Event &event) const;
+    void produceCL2JetsSC4NG(edm::Event &event) const;
 
     void produce(edm::StreamID, edm::Event &, const edm::EventSetup &) const override;
 
@@ -88,6 +92,13 @@ namespace l1t {
     const edm::EDGetTokenT<PFTauCollection> cl2TauToken_;
     const edm::EDGetTokenT<std::vector<l1t::EtSum>> cl2EtSumToken_;
     const edm::EDGetTokenT<std::vector<l1t::EtSum>> cl2HtSumToken_;
+
+    // Optional (L1 TOPO): tagged SC4 jets (SC4NG) with the 8 hw tag scores of their GT word, as ValueMap<int>
+    // instances "CL2JetsSC4NG<class>"; the b score (class 0) is also stored as hwQualityScore.
+    const edm::InputTag cl2JetSC4NGTag_;
+    const edm::EDGetTokenT<PFJetCollection> cl2JetSC4NGToken_;
+    const unsigned int cl2JetSC4NGMax_;
+    const std::vector<std::string> cl2JetSC4NGTagClasses_;
   };
 
   L1GTProducer::L1GTProducer(const edm::ParameterSet &config)
@@ -108,7 +119,15 @@ namespace l1t {
         cl2ElectronToken_(consumes<TkElectronCollection>(config.getParameter<edm::InputTag>("CL2Electrons"))),
         cl2TauToken_(consumes<PFTauCollection>(config.getParameter<edm::InputTag>("CL2Taus"))),
         cl2EtSumToken_(consumes<std::vector<l1t::EtSum>>(config.getParameter<edm::InputTag>("CL2EtSum"))),
-        cl2HtSumToken_(consumes<std::vector<l1t::EtSum>>(config.getParameter<edm::InputTag>("CL2HtSum"))) {
+        cl2HtSumToken_(consumes<std::vector<l1t::EtSum>>(config.getParameter<edm::InputTag>("CL2HtSum"))),
+        cl2JetSC4NGTag_(config.getParameter<edm::InputTag>("CL2JetsSC4NG")),
+        cl2JetSC4NGToken_(cl2JetSC4NGTag_.label().empty() ? edm::EDGetTokenT<PFJetCollection>()
+                                                          : consumes<PFJetCollection>(cl2JetSC4NGTag_)),
+        cl2JetSC4NGMax_(config.getParameter<unsigned int>("CL2JetsSC4NGMax")),
+        cl2JetSC4NGTagClasses_(config.getParameter<std::vector<std::string>>("CL2JetsSC4NGTagClasses")) {
+    if (cl2JetSC4NGTagClasses_.size() > l1gt::Jet::NTagFields) {
+      throw cms::Exception("Configuration") << "CL2JetsSC4NGTagClasses: more than " << l1gt::Jet::NTagFields << " classes";
+    }
     produces<P2GTCandidateCollection>("GTTPromptJets");
     produces<P2GTCandidateCollection>("GTTDisplacedJets");
     produces<P2GTCandidateCollection>("GTTPromptHtSum");
@@ -127,6 +146,12 @@ namespace l1t {
     produces<P2GTCandidateCollection>("CL2Taus");
     produces<P2GTCandidateCollection>("CL2EtSum");
     produces<P2GTCandidateCollection>("CL2HtSum");
+    if (!cl2JetSC4NGTag_.label().empty()) {
+      produces<P2GTCandidateCollection>("CL2JetsSC4NG");
+      for (const auto &c : cl2JetSC4NGTagClasses_) {
+        produces<edm::ValueMap<int>>("CL2JetsSC4NG" + c);
+      }
+    }
   }
 
   void L1GTProducer::fillDescriptions(edm::ConfigurationDescriptions &description) {
@@ -154,6 +179,11 @@ namespace l1t {
     desc.add<edm::InputTag>("CL2Taus");
     desc.add<edm::InputTag>("CL2EtSum");
     desc.add<edm::InputTag>("CL2HtSum");
+    desc.add<edm::InputTag>("CL2JetsSC4NG", edm::InputTag(""))
+        ->setComment("optional tagged SC4 jets (l1tSC4NGJetProducer:l1tSC4NGJets); empty: not produced");
+    desc.add<unsigned int>("CL2JetsSC4NGMax", 16)->setComment("number of SC4NG jets taken, in input order");
+    desc.add<std::vector<std::string>>("CL2JetsSC4NGTagClasses", {"b", "c", "uds", "g", "taup", "taun", "mu", "e"})
+        ->setComment("names of the GT jet word's tag fields, in order (l1tSC4NGJetProducer classes)");
 
     description.addWithDefaultLabel(desc);
   }
@@ -523,6 +553,40 @@ namespace l1t {
     event.put(std::move(outputCollection), "CL2HtSum");
   }
 
+  void L1GTProducer::produceCL2JetsSC4NG(edm::Event &event) const {
+    std::unique_ptr<P2GTCandidateCollection> outputCollection = std::make_unique<P2GTCandidateCollection>();
+    const PFJetCollection &collection = event.get(cl2JetSC4NGToken_);
+    std::vector<std::vector<int>> scores(cl2JetSC4NGTagClasses_.size());
+    for (size_t i = 0; i < collection.size() && i < cl2JetSC4NGMax_; i++) {
+      l1gt::Jet gtJet = l1gt::Jet::unpack(collection[i].getHWJetGT());
+      int hwZ0 = gtJet.z0.V.to_int() << 7;
+      P2GTCandidate gtObj(0,
+                          reco::ParticleState::PolarLorentzVector(scales_.to_pT(gtJet.v3.pt.V.to_int()),
+                                                                  scales_.to_eta(gtJet.v3.eta.V.to_int()),
+                                                                  scales_.to_phi(gtJet.v3.phi.V.to_int()),
+                                                                  0),
+                          reco::ParticleState::Point(0, 0, scales_.to_z0(hwZ0)));
+      gtObj.hwPT_ = gtJet.v3.pt.V.to_int();
+      gtObj.hwPhi_ = gtJet.v3.phi.V.to_int();
+      gtObj.hwEta_ = gtJet.v3.eta.V.to_int();
+      gtObj.hwZ0_ = hwZ0;
+      gtObj.hwQualityScore_ = gtJet.hwTagScores[0].V.to_int();
+      gtObj.objectType_ = P2GTCandidate::CL2JetsSC4;
+      for (size_t c = 0; c < scores.size(); c++) {
+        scores[c].push_back(gtJet.hwTagScores[c].V.to_int());
+      }
+      outputCollection->push_back(gtObj);
+    }
+    edm::OrphanHandle<P2GTCandidateCollection> handle = event.put(std::move(outputCollection), "CL2JetsSC4NG");
+    for (size_t c = 0; c < scores.size(); c++) {
+      auto vm = std::make_unique<edm::ValueMap<int>>();
+      edm::ValueMap<int>::Filler filler(*vm);
+      filler.insert(handle, scores[c].begin(), scores[c].end());
+      filler.fill();
+      event.put(std::move(vm), "CL2JetsSC4NG" + cl2JetSC4NGTagClasses_[c]);
+    }
+  }
+
   void L1GTProducer::produce(edm::StreamID, edm::Event &event, const edm::EventSetup &setup) const {
     produceGTTPromptJets(event);
     produceGTTDisplacedJets(event);
@@ -542,6 +606,9 @@ namespace l1t {
     produceCL2Taus(event);
     produceCL2EtSum(event);
     produceCl2HtSum(event);
+    if (!cl2JetSC4NGTag_.label().empty()) {
+      produceCL2JetsSC4NG(event);
+    }
   }
 }  // namespace l1t
 
