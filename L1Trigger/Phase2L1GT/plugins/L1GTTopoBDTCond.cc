@@ -4,6 +4,7 @@
 //
 // Fixed point: inputs T = ap_fixed<24,24> (the GT hw integers), scores U = ap_fixed<18,6> (12 fractional bits). The conifer
 // JSON must be written for these types (thresholds in hw units, leaves on the 2^-12 grid; projects/l1-topo-p2gt/fixedpoint.py).
+// The event sums (CL2HtSum: ht, mht; CL2EtSum: met) and the GT vertex (dz) are consumed only if the model uses them.
 // Products: "score" (float, the BDT margin, every event) and, if the condition passes, the P2GTCandidateVectorRef of the
 // objects that entered the features (GT convention of the other conditions).
 
@@ -61,9 +62,10 @@ private:
 
   const L1GTScales scales_;
   std::vector<Coll> colls_;
-  const edm::EDGetTokenT<P2GTCandidateCollection> htToken_;
-  const edm::EDGetTokenT<P2GTCandidateCollection> etToken_;
-  const edm::EDGetTokenT<P2GTCandidateCollection> pvToken_;
+  // event sums and vertex: consumed only if the model's features use them (ht / mht, met, dz)
+  edm::EDGetTokenT<P2GTCandidateCollection> htToken_;
+  edm::EDGetTokenT<P2GTCandidateCollection> etToken_;
+  edm::EDGetTokenT<P2GTCandidateCollection> pvToken_;
   const std::string modelFile_;
   std::unique_ptr<L1GTTopoFeatures> features_;
   std::unique_ptr<conifer::BDT<input_t, score_t, false>> bdt_;
@@ -91,9 +93,6 @@ std::vector<std::string> L1GTTopoBDTCond::readFeatureNames(const std::string& co
 
 L1GTTopoBDTCond::L1GTTopoBDTCond(const edm::ParameterSet& config)
     : scales_(config.getParameter<edm::ParameterSet>("scales")),
-      htToken_(consumes<P2GTCandidateCollection>(config.getParameter<edm::InputTag>("htSumTag"))),
-      etToken_(consumes<P2GTCandidateCollection>(config.getParameter<edm::InputTag>("etSumTag"))),
-      pvToken_(consumes<P2GTCandidateCollection>(config.getParameter<edm::InputTag>("primVertTag"))),
       modelFile_(resolve(config.getParameter<std::string>("model"))),
       threshold_(config.getParameter<double>("threshold")) {
   std::vector<L1GTTopoFeatures::Collection> defs;
@@ -122,6 +121,20 @@ L1GTTopoBDTCond::L1GTTopoBDTCond(const edm::ParameterSet& config)
     throw cms::Exception("Configuration") << e.what() << " (model " << modelFile_ << ")";
   }
   bdt_ = std::make_unique<conifer::BDT<input_t, score_t, false>>(modelFile_);
+  bool useHt = false, useMet = false, useDz = false;
+  for (const auto& f : features_->features()) {
+    if (f.kind == L1GTTopoFeatures::Kind::Global) {
+      (f.global == L1GTTopoFeatures::Global::MET ? useMet : useHt) = true;
+    } else if (f.kind != L1GTTopoFeatures::Kind::Count && f.field == L1GTTopoFeatures::Field::Dz) {
+      useDz = true;
+    }
+  }
+  if (useHt)
+    htToken_ = consumes<P2GTCandidateCollection>(config.getParameter<edm::InputTag>("htSumTag"));
+  if (useMet)
+    etToken_ = consumes<P2GTCandidateCollection>(config.getParameter<edm::InputTag>("etSumTag"));
+  if (useDz)
+    pvToken_ = consumes<P2GTCandidateCollection>(config.getParameter<edm::InputTag>("primVertTag"));
   produces<float>("score");
   produces<P2GTCandidateVectorRef>();
 }
@@ -188,13 +201,20 @@ bool L1GTTopoBDTCond::filter(edm::StreamID, edm::Event& event, const edm::EventS
       refs[c].push_back(ref);
     }
   }
-  const P2GTCandidateCollection& htc = event.get(htToken_);
-  const P2GTCandidateCollection& etc = event.get(etToken_);
-  const P2GTCandidateCollection& pvc = event.get(pvToken_);
-  const int ht = htc.empty() ? 0 : htc[0].hwScalarSumPT_toInt();
-  const int mht = htc.empty() ? 0 : htc[0].hwPT_toInt();
-  const int met = etc.empty() ? 0 : etc[0].hwPT_toInt();
-  const int pvZ0 = pvc.empty() ? 0 : pvc[0].hwZ0_toInt();
+  int ht = 0, mht = 0, met = 0, pvZ0 = 0;
+  if (!htToken_.isUninitialized()) {
+    const P2GTCandidateCollection& htc = event.get(htToken_);
+    ht = htc.empty() ? 0 : htc[0].hwScalarSumPT_toInt();
+    mht = htc.empty() ? 0 : htc[0].hwPT_toInt();
+  }
+  if (!etToken_.isUninitialized()) {
+    const P2GTCandidateCollection& etc = event.get(etToken_);
+    met = etc.empty() ? 0 : etc[0].hwPT_toInt();
+  }
+  if (!pvToken_.isUninitialized()) {
+    const P2GTCandidateCollection& pvc = event.get(pvToken_);
+    pvZ0 = pvc.empty() ? 0 : pvc[0].hwZ0_toInt();
+  }
 
   const std::vector<int64_t> x = features_->compute(objects, ht, mht, met, pvZ0);
   std::vector<input_t> xin(x.begin(), x.end());
