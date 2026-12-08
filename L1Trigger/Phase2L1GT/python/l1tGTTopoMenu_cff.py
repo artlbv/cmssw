@@ -38,18 +38,20 @@ tkElectrons = cms.PSet(alias=cms.string("ele"), type=cms.string("electron"), tag
                        tagClasses=cms.vstring(), maxObjects=cms.uint32(12), minPt=cms.double(5), maxAbsEta=cms.double(0))
 
 # name -> (conifer JSON, collections, threshold or None = the JSON threshold)
+# Since 2026-12-08: every model without met / mht (projects/l1-topo-p2gt/nomet.py, nomet_final.py); thresholds at the rate
+# that recovers the previous model's TOPO-only efficiency (avg_cal). The previous models (with met / mht) are the
+# *_avg_conifer.json without "nomet" in data/.
 TOPOS = {
-    "TopoHH4b": (f"{MODEL_DIR}/l1topo_hh4b_n300_d5_avg_conifer.json", [ngJets], None),
-    # HH -> bbtautau, retrained at GT precision (as trained: ~1400-1700 trees per fold; too large for firmware, README)
-    "TopoHHbbttHad": (f"{MODEL_DIR}/l1topo_had_gt_avg_conifer.json", [ngJets, nnTaus], None),
-    "TopoHHbbttMu": (f"{MODEL_DIR}/l1topo_mu_gt_avg_conifer.json", [ngJets, nnTaus, tkMuons], None),
-    "TopoHHbbttEle": (f"{MODEL_DIR}/l1topo_ele_gt_avg_conifer.json", [ngJets, nnTaus, tkElectrons], None),
-    # projects/topo-hh-combined (300 trees x depth 5 per fold, trim inputs: |eta|, no absolute phi), at the study's 10 kHz
-    # total added pure rate with avg_cal thresholds (projects/l1-topo-p2gt/combined.py). Two alternatives (user's choice):
-    # (a) two models (A2): TopoHH4bTrim OR TopoHHbbttMulti; (b) one binary all-HH model: TopoHHAll.
-    "TopoHH4bTrim": (f"{MODEL_DIR}/l1topo_combined_4b_trim_n300d5_avg_conifer.json", [ngJets], None),
-    "TopoHHbbttMulti": (f"{MODEL_DIR}/l1topo_combined_multi_trim_n300d5_avg_conifer.json", [ngJets, nnTaus, tkMuons, tkElectrons], None),
-    "TopoHHAll": (f"{MODEL_DIR}/l1topo_combined_B_trim_n300d5_avg_conifer.json", [ngJets, nnTaus, tkMuons, tkElectrons], None),
+    "TopoHH4b": (f"{MODEL_DIR}/l1topo_hh4b_n300_d5nomet_avg_conifer.json", [ngJets], None),
+    # HH -> bbtautau, retrained at GT precision (as trained: ~1250-2050 trees per fold; too large for firmware, README)
+    "TopoHHbbttHad": (f"{MODEL_DIR}/l1topo_had_gtnomet_avg_conifer.json", [ngJets, nnTaus], None),
+    "TopoHHbbttMu": (f"{MODEL_DIR}/l1topo_mu_gtnomet_avg_conifer.json", [ngJets, nnTaus, tkMuons], None),
+    "TopoHHbbttEle": (f"{MODEL_DIR}/l1topo_ele_gtnomet_avg_conifer.json", [ngJets, nnTaus, tkElectrons], None),
+    # projects/topo-hh-combined (300 trees x depth 5 per fold, trim inputs: |eta|, no absolute phi, no met / mht).
+    # Two alternatives (user's choice): (a) two models: TopoHH4bTrim OR TopoHHbbttMulti; (b) one binary all-HH: TopoHHAll.
+    "TopoHH4bTrim": (f"{MODEL_DIR}/l1topo_combined_4b_trimnomet_n300d5_avg_conifer.json", [ngJets], None),
+    "TopoHHbbttMulti": (f"{MODEL_DIR}/l1topo_combined_multi_trimnomet_n300d5_avg_conifer.json", [ngJets, nnTaus, tkMuons, tkElectrons], None),
+    "TopoHHAll": (f"{MODEL_DIR}/l1topo_combined_B_trimnomet_n300d5_avg_conifer.json", [ngJets, nnTaus, tkMuons, tkElectrons], None),
 }
 
 
