@@ -23,8 +23,9 @@ from HLTrigger.Configuration.customizeHLTforHHTopoPaths import (_hlt_topo, _ele_
 
 PF_EXPR = "pDoublePuppiJet112_112 or pPuppiHT450 or ( pPuppiHT400 and pQuadJet70_55_40_40 ) or pDoublePuppiTau52_52"
 # tight conditions of the PF-unique variants: name -> (base TOPO, threshold on the 2^-12 grid)
-TIGHT = {"TopoHH4bTight": ("TopoHH4b", 5.547363), "TopoHH4bTrimTight": ("TopoHH4bTrim", 5.613281),
-         "TopoHHAllTight": ("TopoHHAll", 5.263428)}
+# (2026-12-08: agent L's final no-MET models; v0.0 L1 menu AND score at 10 kHz, avg_cal, 2^-12 grid; thresholds_gtseed.py)
+TIGHT = {"TopoHH4bTight": ("TopoHH4b", 5.614990234375), "TopoHH4bTrimTight": ("TopoHH4bTrim", 5.68310546875),
+         "TopoHHAllTight": ("TopoHHAll", 5.403564453125)}
 CONFIGS = {  # config -> (path suffix, {path: TOPO}, 4b tight TOPO, with the b-tag replacement paths)
     "perchannel": ("", {"hh4b": "TopoHH4b", "had": "TopoHHbbttHad", "mu": "TopoHHbbttMu", "ele": "TopoHHbbttEle"},
                    "TopoHH4bTight", True),
@@ -33,11 +34,11 @@ CONFIGS = {  # config -> (path suffix, {path: TOPO}, 4b tight TOPO, with the b-t
     "allhh": ("_L1AllHH", {p: "TopoHHAll" for p in ("hh4b", "had", "mu", "ele")}, "TopoHHAllTight", False),
 }
 # HLT thresholds (mean margin of the fold models; thresholds_gtseed.csv, deployed rows)
-THR_GT = {
-    "perchannel": {"hh4b": 5.1766, "hh4b_pfu": 4.3837, "hh4b_replace": 4.0607, "hh4b_replace_pfu": 3.5667,
-                   "had": 1.1664, "mu": 2.0142, "ele": 2.8186},
-    "twomodel": {"hh4b": 4.9105, "hh4b_pfu": 4.2495, "had": 2.0708, "mu": 2.3324, "ele": 3.2767},
-    "allhh": {"hh4b": 5.3137, "hh4b_pfu": 4.6487, "had": 2.2045, "mu": 2.4829, "ele": 3.3516},
+THR_GT = {   # 2026-12-08: agent L's final no-MET L1 TOPOs
+    "perchannel": {"hh4b": 5.1766, "hh4b_pfu": 4.2654, "hh4b_replace": 4.0196, "hh4b_replace_pfu": 3.5296,
+                   "had": 1.1848, "mu": 2.1900, "ele": 2.8944},
+    "twomodel": {"hh4b": 5.1766, "hh4b_pfu": 4.2654, "had": 2.0712, "mu": 2.5099, "ele": 3.3224},
+    "allhh": {"hh4b": 5.3454, "hh4b_pfu": 4.4772, "had": 2.2570, "mu": 2.5351, "ele": 3.4447},
 }
 TITLE = {"had": "TauhTauh", "mu": "TauhTaumu", "ele": "TauhTaue"}
 
