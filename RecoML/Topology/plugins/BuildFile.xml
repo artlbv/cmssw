@@ -4,11 +4,15 @@
 <use name="FWCore/Utilities"/>
 <use name="DataFormats/BTauReco"/>
 <use name="DataFormats/Common"/>
+<use name="DataFormats/HLTReco"/>
 <use name="DataFormats/JetReco"/>
+<use name="DataFormats/L1TParticleFlow"/>
+<use name="DataFormats/L1Trigger"/>
 <use name="DataFormats/METReco"/>
 <use name="DataFormats/RecoCandidate"/>
+<use name="JetMETCorrections/JetCorrector"/>
 <use name="PhysicsTools/XGBoost"/>
-<!-- <use name="xgboost"/> -->
+<use name="RecoML/Topology"/>
 
 <library file="*.cc" name="RecoMLTopologyPlugins">
   <flags EDM_PLUGIN="1"/>

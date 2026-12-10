@@ -1,0 +1,5 @@
+<use name="xgboost"/>
+<use name="json"/>
+<export>
+  <lib name="1"/>
+</export>
