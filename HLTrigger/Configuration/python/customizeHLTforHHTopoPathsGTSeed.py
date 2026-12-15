@@ -34,11 +34,11 @@ CONFIGS = {  # config -> (path suffix, {path: TOPO}, 4b tight TOPO, with the b-t
     "allhh": ("_L1AllHH", {p: "TopoHHAll" for p in ("hh4b", "had", "mu", "ele")}, "TopoHHAllTight", False),
 }
 # HLT thresholds (mean margin of the fold models; thresholds_gtseed.csv, deployed rows)
-THR_GT = {   # 2026-12-08: agent L's final no-MET L1 TOPOs
-    "perchannel": {"hh4b": 5.1766, "hh4b_pfu": 4.2654, "hh4b_replace": 4.0196, "hh4b_replace_pfu": 3.5296,
-                   "had": 1.1848, "mu": 2.1900, "ele": 2.8944},
-    "twomodel": {"hh4b": 5.1766, "hh4b_pfu": 4.2654, "had": 2.0712, "mu": 2.5099, "ele": 3.3224},
-    "allhh": {"hh4b": 5.3454, "hh4b_pfu": 4.4772, "had": 2.2570, "mu": 2.5351, "ele": 3.4447},
+THR_GT = {   # 2026-12-14: no-MET L1 TOPOs at the lowered working points (7.5 kHz union pure rate outside v0.0, l1_wp_lowered.py)
+    "perchannel": {"hh4b": 5.0228, "hh4b_pfu": 4.2528, "hh4b_replace": 3.9401, "hh4b_replace_pfu": 3.5064,
+                   "had": 0.9965, "mu": 2.0287, "ele": 2.8526},
+    "twomodel": {"hh4b": 4.9415, "hh4b_pfu": 4.2144, "had": 1.9535, "mu": 2.3167, "ele": 3.1528},
+    "allhh": {"hh4b": 5.1766, "hh4b_pfu": 4.3920, "had": 2.0766, "mu": 2.3949, "ele": 3.3198},
 }
 TITLE = {"had": "TauhTauh", "mu": "TauhTaumu", "ele": "TauhTaue"}
 
